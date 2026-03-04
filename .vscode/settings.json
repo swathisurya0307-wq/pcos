@@ -1,0 +1,15 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}/backend/venv/Scripts/python.exe",
+    "python.analysis.extraPaths": [
+        "${workspaceFolder}/backend/venv/Lib/site-packages"
+    ],
+    "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.diagnosticSeverityOverrides": {
+        "reportMissingImports": "none",
+        "reportMissingModuleSource": "none"
+    },
+    "pyre.search_path": [
+        "${workspaceFolder}/backend/venv/Lib/site-packages"
+    ],
+    "pyre.binary": "${workspaceFolder}/backend/venv/Scripts/pyre.exe"
+}
