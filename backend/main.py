@@ -1,10 +1,23 @@
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, HTTPException, Depends
+from pydantic import BaseModel, Field, EmailStr
 from typing import Optional
 from fastapi.middleware.cors import CORSMiddleware
 import joblib
 import pandas as pd
 import numpy as np
+from datetime import datetime, timedelta
+import json
+import warnings
+from analyze import get_explainable_factors
+
+# Auth imports
+from database import engine, Base, get_db
+from sqlalchemy.orm import Session
+import models
+import auth
+import email_utils
+
+warnings.filterwarnings("ignore")
 
 # Load the trained model artifacts
 try:
@@ -41,6 +54,91 @@ class AssessmentData(BaseModel):
     symptoms: dict = Field(...)
     lifestyle: dict = Field(...)
     clinical: Optional[dict] = None
+
+class UserCreate(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+
+class OTPVerify(BaseModel):
+    email: EmailStr
+    otp: str
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+@app.post("/auth/register")
+def register_user(user: UserCreate, db: Session = Depends(get_db)):
+    # Check if user exists
+    db_user = db.query(models.User).filter(models.User.email == user.email).first()
+    if db_user and db_user.is_verified:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # If unverified, we can overwrite/resend OTP, or just handle normally
+    if not db_user:
+        hashed_password = auth.get_password_hash(user.password)
+        db_user = models.User(name=user.name, email=user.email, hashed_password=hashed_password)
+        db.add(db_user)
+        db.commit()
+    else:
+        # Update pending user password
+        db_user.hashed_password = auth.get_password_hash(user.password)
+        db_user.name = user.name
+        db.commit()
+        
+    # Generate and send OTP
+    otp_code = email_utils.generate_otp()
+    expires_at = datetime.utcnow() + timedelta(minutes=auth.OTP_EXPIRE_MINUTES)
+    
+    # Delete old OTPs for this email
+    db.query(models.OTPRecord).filter(models.OTPRecord.email == user.email).delete()
+    
+    otp_record = models.OTPRecord(email=user.email, otp_code=otp_code, expires_at=expires_at)
+    db.add(otp_record)
+    db.commit()
+    
+    email_utils.send_otp_email(user.email, otp_code)
+    
+    return {"message": "OTP sent to email. Please verify to activate account."}
+
+@app.post("/auth/verify")
+def verify_otp(data: OTPVerify, db: Session = Depends(get_db)):
+    db_user = db.query(models.User).filter(models.User.email == data.email).first()
+    if not db_user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    otp_record = db.query(models.OTPRecord).filter(models.OTPRecord.email == data.email).first()
+    if not otp_record:
+        raise HTTPException(status_code=400, detail="No OTP found. Please register again.")
+        
+    if otp_record.expires_at < datetime.utcnow():
+        raise HTTPException(status_code=400, detail="OTP expired. Please register again.")
+        
+    if otp_record.otp_code != data.otp:
+        raise HTTPException(status_code=400, detail="Invalid OTP code.")
+        
+    # Mark user as verified
+    db_user.is_verified = True
+    db.delete(otp_record) # clean up OTP
+    db.commit()
+    
+    return {"message": "Account verified successfully. You may now log in."}
+
+@app.post("/auth/login")
+def login_user(data: UserLogin, db: Session = Depends(get_db)):
+    db_user = db.query(models.User).filter(models.User.email == data.email).first()
+    if not db_user:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+        
+    if not db_user.is_verified:
+        raise HTTPException(status_code=403, detail="Account not verified. Please complete registration.")
+        
+    if not auth.verify_password(data.password, db_user.hashed_password):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+        
+    access_token = auth.create_access_token(data={"sub": db_user.email, "name": db_user.name})
+    return {"access_token": access_token, "token_type": "bearer", "user": {"name": db_user.name, "email": db_user.email}}
 
 @app.post("/predict")
 async def predict_risk(data: AssessmentData):
