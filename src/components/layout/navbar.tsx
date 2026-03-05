@@ -15,6 +15,7 @@ export function Navbar() {
         { name: "Home", href: "/" },
         { name: "Assessment", href: "/assessment" },
         { name: "Dashboard", href: "/dashboard" },
+        { name: "Hospitals", href: "/hospitals" },
     ]
 
     return (

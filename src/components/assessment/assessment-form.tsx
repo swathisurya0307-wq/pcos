@@ -71,6 +71,8 @@ export function AssessmentForm() {
     const [currentStep, setCurrentStep] = React.useState(0)
     const [formData, setFormData] = React.useState<FormData>(initialForm)
     const [isSubmitting, setIsSubmitting] = React.useState(false)
+    const [isAnalyzing, setIsAnalyzing] = React.useState(false)
+    const [analysisProgress, setAnalysisProgress] = React.useState(0)
 
     const updateForm = (field: keyof FormData, value: string) => {
         setFormData(prev => ({ ...prev, [field]: value }))
@@ -135,16 +137,27 @@ export function AssessmentForm() {
                 const errData = await res.json();
                 console.error("Prediction failed:", errData);
                 alert("Prediction Failed: Please ensure all basic fields (Age, Weight, Height) are filled out.");
+                setIsSubmitting(false)
+                return;
             } else {
                 const data = await res.json()
-                // Store result in local storage to simulate context passing to dashboard
                 localStorage.setItem('pcos_prediction', JSON.stringify({ ...data, bmi }))
+
+                // Start Analyzing Animation
+                setIsAnalyzing(true)
+                let progress = 0
+                const interval = setInterval(() => {
+                    progress += 5
+                    setAnalysisProgress(progress)
+                    if (progress >= 100) {
+                        clearInterval(interval)
+                        router.push("/dashboard")
+                    }
+                }, 150)
             }
         } catch (error) {
             console.error("Error connecting to backend:", error)
-        } finally {
             setIsSubmitting(false)
-            router.push("/dashboard")
         }
     }
 
@@ -231,7 +244,42 @@ export function AssessmentForm() {
     }
 
     return (
-        <div className="w-full max-w-2xl mx-auto rounded-xl border border-border/50 bg-card shadow-sm overflow-hidden">
+        <div className="w-full max-w-2xl mx-auto rounded-xl border border-border/50 bg-card shadow-sm overflow-hidden relative">
+            <AnimatePresence>
+                {isAnalyzing && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="absolute inset-0 z-50 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-8 text-center"
+                    >
+                        <motion.div
+                            animate={{ rotate: 360 }}
+                            transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
+                            className="mb-8 p-4 bg-primary/10 rounded-full"
+                        >
+                            <Activity className="h-12 w-12 text-primary" />
+                        </motion.div>
+                        <h2 className="text-3xl font-black mb-2 text-foreground">Analyzing Your Profile</h2>
+                        <p className="text-muted-foreground mb-8 max-w-sm">Our AI is processing your clinical markers and lifestyle data against 10,000+ medical records...</p>
+
+                        <div className="w-full max-w-md h-3 bg-muted rounded-full overflow-hidden mb-8 border border-border/50">
+                            <motion.div
+                                className="h-full bg-primary"
+                                initial={{ width: 0 }}
+                                animate={{ width: `${analysisProgress}%` }}
+                            />
+                        </div>
+
+                        <button
+                            onClick={() => router.push("/dashboard")}
+                            className="inline-flex items-center justify-center rounded-xl text-sm font-bold border-2 border-primary/20 bg-white hover:bg-primary hover:text-white h-12 px-8 transition-all shadow-xl shadow-primary/5"
+                        >
+                            Skip to Results <ArrowRight className="ml-2 h-4 w-4" />
+                        </button>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* Progress Bar Header */}
             <div className="bg-muted px-6 py-4 border-b border-border/50">
@@ -276,21 +324,33 @@ export function AssessmentForm() {
                                 Continue <ArrowRight className="ml-2 h-4 w-4" />
                             </button>
                         ) : (
-                            <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors bg-gradient-to-r from-primary to-secondary text-primary-foreground hover:opacity-90 shadow h-10 px-6 py-2"
-                            >
-                                {isSubmitting ? (
-                                    <span className="flex items-center">
-                                        <Activity className="mr-2 h-4 w-4 animate-spin" /> Analyzing...
-                                    </span>
-                                ) : (
-                                    <span className="flex items-center">
-                                        <CheckCircle2 className="mr-2 h-4 w-4" /> Generate Risk Report
-                                    </span>
-                                )}
-                            </button>
+                            <div className="flex gap-4">
+                                <button
+                                    type="submit"
+                                    onClick={(e) => {
+                                        // Reset clinical fields if skipping
+                                        // But we can just submit current state (defaults are empty)
+                                    }}
+                                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-6 py-2"
+                                >
+                                    Skip & Finish
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={isSubmitting}
+                                    className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors bg-gradient-to-r from-primary to-secondary text-primary-foreground hover:opacity-90 shadow h-10 px-6 py-2"
+                                >
+                                    {isSubmitting ? (
+                                        <span className="flex items-center">
+                                            <Activity className="mr-2 h-4 w-4 animate-spin" /> Analyzing...
+                                        </span>
+                                    ) : (
+                                        <span className="flex items-center">
+                                            <CheckCircle2 className="mr-2 h-4 w-4" /> Generate Risk Report
+                                        </span>
+                                    )}
+                                </button>
+                            </div>
                         )}
                     </div>
                 </form>

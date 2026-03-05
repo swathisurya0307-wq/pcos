@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Salad, Calendar as CalendarIcon, Download, RefreshCw, ChevronRight, Droplet, ListPlus, AlertCircle, CheckCircle2 } from "lucide-react"
+import { Salad, Download, Calendar as CalendarIcon, CheckCircle2, AlertCircle, ChevronRight, Apple, Clock, Flame, Droplet, RefreshCw } from "lucide-react"
+import { generateCalendarSync } from "@/utils/calendar"
 import { motion } from "framer-motion"
 
 export default function DietPlanPage() {
@@ -21,9 +22,11 @@ export default function DietPlanPage() {
         }
     }, [])
 
-    const isHighInsulinRisk = riskData?.analysis?.top_factors?.some(
-        (f: any) => (f.name === "Insulin" || f.name === "Insulin Resistance") && f.weight > 0.25
-    ) || false
+    const topFactors = riskData?.analysis?.top_factors || []
+    const isHighInsulinRisk = topFactors.some(
+        (f: any) => (f.name === "Insulin" || f.name === "Insulin Resistance") && f.weight > 0.2
+    )
+    const isHighWeightRisk = topFactors.some((f: any) => f.name === "BMI" || f.name === "Weight")
 
     const weekDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -33,25 +36,25 @@ export default function DietPlanPage() {
 
         if (isHighInsulinRisk) {
             return [
-                { breakfast: "Avocado & Egg White Scramble", lunch: "Kale & Chickpea Power Bowl", dinner: "Baked Salmon (or Tofu) with Asparagus", snack: "Raw Walnuts", cals: 1550 },
-                { breakfast: "Chia Pudding with Almond Milk", lunch: "Lentil & Spinach Stew", dinner: "Roasted Turkey (or Tempeh) with Broccoli", snack: "Cucumber with Hummus", cals: 1500 },
+                { breakfast: "Avocado & Egg White Scramble", lunch: "Kale & Chickpea Power Bowl", dinner: isVeg ? "Roasted Tempeh with Asparagus" : "Baked Salmon with Asparagus", snack: "Raw Walnuts", cals: 1550 },
+                { breakfast: "Chia Pudding with Almond Milk", lunch: "Lentil & Spinach Stew", dinner: isVeg ? "Grilled Paneer with Broccoli" : "Roasted Turkey with Broccoli", snack: "Cucumber with Hummus", cals: 1500 },
                 { breakfast: "Low-GI Berry Smoothie", lunch: "Quinoa & Black Bean Salad", dinner: "Zucchini Noodles with Pesto", snack: "Pumpkin Seeds", cals: 1450 },
-                { breakfast: "Greek Yogurt with Flaxseeds", lunch: "Tofu Stir-fry with Peppers", dinner: "Grilled Sea Bass (or Paneer) with Greens", snack: "1/2 Small Green Apple", cals: 1520 },
-                { breakfast: "Mushroom & Spinach Omelet", lunch: "Chickpea Salad Wrap (Whole Grain)", dinner: "Lean Chicken (or Chickpea) Curry", snack: "Almonds", cals: 1600 },
-                { breakfast: "Overnight Oats with Seeds", lunch: "Mediterranean Salad with Feta", dinner: "Steamed Cod (or Tofu) with Bok Choy", snack: "Celery Sticks", cals: 1480 },
-                { breakfast: "Poached Eggs with Sautéed Kale", lunch: "Mixed Greens & Edamame Bowl", dinner: "Herb-Crusted Chicken (or Tofu)", snack: "Greek Yogurt", cals: 1550 },
+                { breakfast: "Greek Yogurt with Flaxseeds", lunch: "Tofu Stir-fry with Peppers", dinner: isVeg ? "Spiced Chickpea Bowl" : "Grilled Sea Bass with Greens", snack: "1/2 Small Green Apple", cals: 1520 },
+                { breakfast: "Mushroom & Spinach Omelet", lunch: isVeg ? "Tempeh Salad Wrap" : "Chickpea Salad Wrap", dinner: isVeg ? "Paneer Tikka with Greens" : "Lean Chicken Curry", snack: "Almonds", cals: 1600 },
+                { breakfast: "Overnight Oats with Seeds", lunch: "Mediterranean Salad with Feta", dinner: isVeg ? "Steamed Tofu with Bok Choy" : "Steamed Cod with Bok Choy", snack: "Celery Sticks", cals: 1480 },
+                { breakfast: "Poached Eggs with Sautéed Kale", lunch: "Mixed Greens & Edamame Bowl", dinner: isVeg ? "Herb-Crusted Tofu" : "Herb-Crusted Chicken", snack: "Greek Yogurt", cals: 1550 },
             ]
         }
 
         // Standard PCOS Balanced Plan
         return [
-            { breakfast: "Spinach Omelet", lunch: "Quinoa Salad", dinner: "Baked Salmon", snack: "Nuts", cals: 1650 },
-            { breakfast: "Avocado Toast", lunch: "Lentil Soup", dinner: "Grilled Chicken", snack: "Apple & PB", cals: 1700 },
-            { breakfast: "Chia Pudding", lunch: "Turkey Wrap", dinner: "Tofu Stir-fry", snack: "Walnuts", cals: 1600 },
+            { breakfast: "Spinach Omelet", lunch: "Quinoa Salad", dinner: isVeg ? "Roasted Cauliflower" : "Baked Salmon", snack: "Nuts", cals: 1650 },
+            { breakfast: "Avocado Toast", lunch: "Lentil Soup", dinner: isVeg ? "Tofu Steak" : "Grilled Chicken", snack: "Apple & PB", cals: 1700 },
+            { breakfast: "Chia Pudding", lunch: isVeg ? "Chickpea Wrap" : "Turkey Wrap", dinner: "Tofu Stir-fry", snack: "Walnuts", cals: 1600 },
             { breakfast: "Protein Bowl", lunch: "Bean Salad", dinner: "Zoodle Pesto", snack: "Eggs", cals: 1550 },
-            { breakfast: "Oatmeal", lunch: "Shrimp Salad", dinner: "Lean Beef Chili", snack: "Hummus", cals: 1800 },
-            { breakfast: "Scrambled Eggs", lunch: "Chicken Quinoa", dinner: "Baked Cod", snack: "Edamame", cals: 1750 },
-            { breakfast: "Grain Pancakes", lunch: "Chili & Salad", dinner: "Turkey Meatballs", snack: "Dark Choc", cals: 1680 },
+            { breakfast: "Oatmeal", lunch: isVeg ? "Halloumi Salad" : "Shrimp Salad", dinner: isVeg ? "Lentil Shepherd's Pie" : "Lean Beef Chili", snack: "Hummus", cals: 1800 },
+            { breakfast: "Scrambled Eggs", lunch: isVeg ? "Paneer Quinoa" : "Chicken Quinoa", dinner: isVeg ? "Roasted Eggplant" : "Baked Cod", snack: "Edamame", cals: 1750 },
+            { breakfast: "Grain Pancakes", lunch: "Chili & Salad", dinner: isVeg ? "Beyond Meatballs" : "Turkey Meatballs", snack: "Dark Choc", cals: 1680 },
         ]
     }
 
@@ -74,13 +77,17 @@ export default function DietPlanPage() {
                     <p className="text-muted-foreground text-lg font-medium">
                         Optimized for <span className="text-primary font-bold">{dietType}</span> preferences
                         {isHighInsulinRisk && " with strictly low-glycemic focus."}
+                        {isHighWeightRisk && !isHighInsulinRisk && " with metabolic efficiency focus."}
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
                     <button className="inline-flex items-center justify-center whitespace-nowrap rounded-2xl text-sm font-bold border-2 border-primary/10 bg-white shadow-xl hover:bg-muted h-12 px-6 transition-all">
                         <Download className="mr-2 h-5 w-5 text-primary" /> Export PDF
                     </button>
-                    <button className="inline-flex items-center justify-center whitespace-nowrap rounded-2xl text-sm font-bold bg-[#0f172a] text-white shadow-xl hover:bg-primary h-12 px-8 transition-all">
+                    <button
+                        onClick={() => generateCalendarSync("7-Day PCOS Diet", currentPlan, "Diet")}
+                        className="inline-flex items-center justify-center whitespace-nowrap rounded-2xl text-sm font-bold bg-[#0f172a] text-white shadow-xl hover:bg-primary h-12 px-8 transition-all"
+                    >
                         <CalendarIcon className="mr-2 h-5 w-5" /> Sync to Calendar
                     </button>
                 </div>
@@ -103,7 +110,11 @@ export default function DietPlanPage() {
                     <p className="text-slate-600 leading-relaxed font-medium max-w-3xl">
                         {isHighInsulinRisk
                             ? "Your analysis identified Insulin Resistance as a primary risk driver. This protocol prioritizes complex fibers and healthy fats to stabilize blood glucose levels and improve insulin sensitivity, which is critical for hormonal balance."
-                            : "Based on your clinical markers, we've structured a balanced macro profile to support metabolic health while maintaining steady energy levels throughout the day."
+                            : isHighWeightRisk
+                                ? "With BMI identified as a key factor, we've optimized your caloric intake and macro ratios to support sustainable fat oxidation while maintaining lean muscle mass."
+                                : riskData?.risk_level === "High"
+                                    ? "Given your high risk profile, this plan focuses on systemic inflammation reduction and hormonal stabilization through a high-nutrient, low-processed food approach."
+                                    : "Based on your clinical markers, we've structured a balanced macro profile to support metabolic health while maintaining steady energy levels throughout the day."
                         }
                     </p>
                 </div>

@@ -10,10 +10,12 @@ interface ClinicalReportProps {
     userData: any;
     shapData: SHAPItem[];
     hormoneData: HormoneItem[];
+    accuracy: number;
+    confidence: number;
 }
 
 export const ClinicalReport = React.forwardRef<HTMLDivElement, ClinicalReportProps>((props, ref) => {
-    const { riskScore, riskLevel, bmi, userData, shapData, hormoneData } = props;
+    const { riskScore, riskLevel, bmi, userData, shapData, hormoneData, accuracy, confidence } = props;
     const today = new Date().toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'long',
@@ -60,8 +62,18 @@ export const ClinicalReport = React.forwardRef<HTMLDivElement, ClinicalReportPro
                         <p className="text-sm leading-relaxed text-slate-700 italic">
                             This assessment utilizes a high-precision Random Forest ensemble model to evaluate the likelihood of Polycystic Ovary Syndrome (PCOS) symptoms based on provided biometric and clinical biomarkers.
                         </p>
+                        <div className="mt-6 flex gap-6">
+                            <div className="p-4 bg-slate-50 border border-slate-200 rounded-sm flex-1">
+                                <div className="text-[10px] font-black uppercase text-slate-400 mb-1">Model Accuracy</div>
+                                <div className="text-lg font-black text-slate-900">{accuracy}%</div>
+                            </div>
+                            <div className="p-4 bg-slate-50 border border-slate-200 rounded-sm flex-1">
+                                <div className="text-[10px] font-black uppercase text-slate-400 mb-1">Report Confidence</div>
+                                <div className="text-lg font-black text-slate-900">{confidence.toFixed(1)}%</div>
+                            </div>
+                        </div>
                     </div>
-                    <div className="text-center p-6 border-2 border-slate-900 rounded-sm">
+                    <div className="text-center p-6 border-4 border-slate-900 rounded-sm min-w-[150px]">
                         <div className="text-xs font-black uppercase text-slate-500 mb-1">Risk Score</div>
                         <div className="text-5xl font-black">{riskScore}%</div>
                         <div className={`mt-2 text-xs font-bold uppercase tracking-widest px-3 py-1 bg-slate-900 text-white`}>

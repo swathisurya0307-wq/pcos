@@ -29,8 +29,14 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Deployment
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Frontend (Vercel)
+1. Push this repository to GitHub.
+2. Connect the repository to Vercel.
+3. Add `NEXT_PUBLIC_API_URL` to environment variables pointing to your backend.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Backend (FastAPI)
+The backend is located in the `backend/` directory. You can host it on platforms like:
+- **Render / Railway / Heroku**: Use the `requirements.txt` in the `backend/` folder.
+- **Vercel**: Can also be deployed as serverless functions if configured.
